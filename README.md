@@ -1,0 +1,55 @@
+# Laptop Task Parser
+
+Type what is on your mind; a small model running in LM Studio on your own
+machine splits the text into tasks, each with a name, a duration in minutes,
+a category, and a bucket — **current** (part of today's main plan) or
+**sidequest** (optional detours). Nothing leaves the machine.
+
+## Layout
+
+```
+app/
+  main.py                  FastAPI app, CORS, routers
+  config.py                reads .env: LM_URL, MODEL_KEY
+  errors.py                exception types the router maps to HTTP statuses
+  schemas/task.py          Task and TaskList pydantic models
+  services/model_service.py  start, load, unload and check the LM Studio model
+  services/parser_service.py  text -> tasks (prompt, JSON schema, validation)
+  routers/parse.py         POST /api/parse
+  routers/model.py         GET /api/model/status, POST /api/model/load, /unload
+tests/
+  test_model_load.py       smoke script for loading and unloading the model
+```
+
+## Setup
+
+1. Install Python 3.12 or newer.
+2. Install the dependencies: `pip install -r requirements.txt`
+3. Copy `.env.example` to `.env` and fill in `LM_URL` and `MODEL_KEY`.
+4. Start LM Studio's server and load the model (or use `POST /api/model/load`).
+
+## Run
+
+```
+uvicorn app.main:app --reload --port 8000
+```
+
+## Endpoints
+
+| Method | Path                | Body                                | Returns                                   |
+| ------ | ------------------- | ----------------------------------- | ----------------------------------------- |
+| GET    | `/`                 | —                                   | `{"status": "ok"}`                        |
+| GET    | `/api/model/status` | —                                   | `{"server_running": bool, "loaded": bool}` |
+| POST   | `/api/model/load`   | —                                   | `{"loaded": true}`                        |
+| POST   | `/api/model/unload` | —                                   | `{"loaded": false}`                       |
+| POST   | `/api/parse`        | `{"text": "...", "has_current": false}` | `{"tasks": [{"name", "duration_min", "category", "bucket"}]}` |
+
+`has_current` is `true` when the Current list already has a task. When it is
+`false`, the parser promotes the sidequests it returned to `current`.
+
+### Errors from `/api/parse`
+
+- `422` — the text is blank.
+- `503` — the model is not loaded, or LM Studio is not running.
+- `504` — the model did not answer in time.
+- `502` — the model's reply was not valid JSON for the task schema.

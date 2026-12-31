@@ -1,5 +1,9 @@
 certifi==2026.11.20
 charset-normalizer==3.5.3
+fastapi==0.170.9
 idna==3.22
+pydantic==2.14.4
+python-dotenv==1.2.5
 requests==2.34.2
 urllib3==2.8.1
+uvicorn==0.58.0
