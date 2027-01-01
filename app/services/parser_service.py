@@ -148,25 +148,7 @@ def _drop_unknown_categories(tasks: list[Task]) -> list[Task]:
     return [task for task in tasks if task.category != "unknown"]
 
 
-def apply_bucket_rule(tasks: list[Task], has_current: bool) -> list[Task]:
-    """Promote sidequests to current when the Current list is still empty.
-
-    The model decides the bucket from the wording. This only promotes:
-    when Current has no task yet (has_current=False), every sidequest the
-    model returned becomes current. When a current task already exists the
-    model's buckets are left as they are.
-    """
-    if has_current:
-        return tasks
-    return [
-        task.model_copy(update={"bucket": "current"})
-        if task.bucket == "sidequest"
-        else task
-        for task in tasks
-    ]
-
-
-def parse_text(text: str, has_current: bool = False) -> list[Task]:
+def parse_text(text: str) -> list[Task]:
     """Turn the user's text into validated tasks.
 
     Raises EmptyTextError, ModelNotLoadedError, ModelUnreachableError,
@@ -185,4 +167,4 @@ def parse_text(text: str, has_current: bool = False) -> list[Task]:
 
     reply = call_model(text.strip())
     tasks = _drop_unknown_categories(_validate(reply))
-    return apply_bucket_rule(tasks, has_current)
+    return tasks

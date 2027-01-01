@@ -42,10 +42,10 @@ uvicorn app.main:app --reload --port 8000
 | GET    | `/api/model/status` | —                                   | `{"server_running": bool, "loaded": bool}` |
 | POST   | `/api/model/load`   | —                                   | `{"loaded": true}`                        |
 | POST   | `/api/model/unload` | —                                   | `{"loaded": false}`                       |
-| POST   | `/api/parse`        | `{"text": "...", "has_current": false}` | `{"tasks": [{"name", "duration_min", "category", "bucket"}]}` |
+| POST   | `/api/parse`        | `{"text": "..."}`                    | `{"tasks": [{"name", "duration_min", "category", "bucket"}]}` |
 
-`has_current` is `true` when the Current list already has a task. When it is
-`false`, the parser promotes the sidequests it returned to `current`.
+The model decides the `bucket` from the wording and that is final — the app
+never moves a task between `current` and `sidequest`.
 
 A task's `category` is one of `work`, `study`, `coding`, `ai_learning`,
 `personal`, `admin`, `other`, or `unknown` — the last when the model cannot
