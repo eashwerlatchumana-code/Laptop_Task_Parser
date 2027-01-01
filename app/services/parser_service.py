@@ -3,6 +3,9 @@
 The model gets no context: only a fixed system prompt and the user's text.
 It returns JSON that must match the TaskList schema; anything that does not
 validate is rejected before the caller sees it.
+
+Public API: parse_text() and call_model(). Everything prefixed with an
+underscore is a private helper, used only inside this module.
 """
 
 import requests
@@ -45,7 +48,7 @@ SYSTEM_PROMPT = (
 
 
 def _task_list_schema() -> dict:
-    """Return the TaskList JSON schema with every $ref inlined.
+    """Private helper: return the TaskList JSON schema with every $ref inlined.
 
     Pydantic puts the nested Task model under "$defs" and points at it with
     "$ref". LM Studio's structured-output engine has had trouble with $ref
@@ -71,7 +74,7 @@ TASK_LIST_SCHEMA = _task_list_schema()
 
 
 def _build_payload(text: str) -> dict:
-    """The chat-completions body sent to LM Studio."""
+    """Private helper: the chat-completions body sent to LM Studio."""
     return {
         "model": MODEL_KEY,
         "messages": [
@@ -127,7 +130,7 @@ def call_model(text: str) -> str:
 
 
 def _validate(reply: str) -> list[Task]:
-    """Validate the model's JSON reply, naming the fields that were wrong."""
+    """Private helper: validate the model's JSON reply, naming the fields that were wrong."""
     try:
         return TaskList.model_validate_json(reply).tasks
     except ValidationError as error:
