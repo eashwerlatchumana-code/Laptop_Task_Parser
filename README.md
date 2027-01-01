@@ -72,7 +72,7 @@ did not give a time; the model never estimates one.
 ## Widget (Electron)
 
 `widget/` holds the desktop widget: a frameless, transparent Electron window
-pinned to the desktop layer (behind the icons) and started at login.
+that sits above the desktop and below every app, and starts at login.
 
 ```
 cd widget
@@ -80,8 +80,10 @@ npm install
 npm start
 ```
 
-- `main.js` — the window, the desktop-layer pin (koffi + Win32 `SetParent` into
-  WorkerW), the IPC handlers that call the backend with `net.fetch`, autostart.
+- `main.js` — the window, the bottom-of-z-order nudge (koffi + Win32
+  `SetWindowPos`, because a window reparented into the desktop WorkerW layer
+  cannot receive clicks), the IPC handlers that call the backend with
+  `net.fetch`, autostart.
 - `preload.js` — exposes `window.widget` to the renderer.
 - `index.html`, `styles.css`, `renderer.js` — the Figma frame "Sidequest
   desktop task widget": tabs, task cards with an X, the model toggle and chip,

@@ -1,7 +1,7 @@
 // Electron main process for the Sidequest desktop widget.
 //
-// The window is frameless and transparent, sits on the desktop layer (behind
-// the desktop icons, like Rainmeter) and talks to the FastAPI backend on
+// The window is frameless and transparent, stays at the bottom of the z-order
+// (above the desktop, below every app) and talks to the FastAPI backend on
 // localhost through net.fetch, so no CORS setup is needed.
 
 const { app, BrowserWindow, ipcMain, net, screen } = require('electron');
@@ -43,74 +43,36 @@ function createWindow() {
 
   win.once('ready-to-show', () => {
     win.showInactive();
-    pinToDesktop(win);
+    sendToBottom(win);
+    if (process.env.WIDGET_DEBUG === '1') {
+      win.webContents.openDevTools({ mode: 'detach' });
+    }
   });
+
+  // After the user works in another window, drop behind it again.
+  win.on('blur', () => sendToBottom(win));
 
   win.on('closed', () => {
     win = null;
   });
 }
 
-// --- Desktop layer ---------------------------------------------------------
+// --- Keep the widget at the bottom of the z-order ---------------------------
 //
-// Windows draws the desktop in a window called WorkerW that sits behind the
-// icons. Reparenting our window into it is the classic wallpaper-widget trick
-// (the one Rainmeter and Wallpaper Engine use). Windows 11 24H2 changed the
-// window hierarchy, so we accept the desktop window itself as a fallback host.
+// A window reparented into the desktop's WorkerW layer cannot receive mouse
+// input: the desktop icon view (SHELLDLL_DefView) sits above it and swallows
+// every click. So the widget stays a normal top-level window and is only
+// pushed to the bottom of the z-order: above the desktop, below every app.
 
-function pinToDesktop(browserWindow) {
+function sendToBottom(browserWindow) {
   if (process.platform !== 'win32') return;
 
-  let koffi;
   try {
-    koffi = require('koffi');
-  } catch (error) {
-    console.warn('koffi is not installed; the widget stays a normal window.');
-    return;
-  }
-
-  try {
+    const koffi = require('koffi');
     const user32 = koffi.load('user32.dll');
-
-    const FindWindowW = user32.func(
-      'uintptr_t __stdcall FindWindowW(str16 className, str16 windowName)'
+    const SetWindowPos = user32.func(
+      'bool __stdcall SetWindowPos(uintptr_t hwnd, uintptr_t insertAfter, int x, int y, int cx, int cy, uint32_t flags)'
     );
-    const FindWindowExW = user32.func(
-      'uintptr_t __stdcall FindWindowExW(uintptr_t parent, uintptr_t childAfter, str16 className, str16 windowName)'
-    );
-    const SendMessageTimeoutW = user32.func(
-      'intptr_t __stdcall SendMessageTimeoutW(uintptr_t hwnd, uint32_t msg, uintptr_t wParam, intptr_t lParam, uint32_t flags, uint32_t timeout, void *result)'
-    );
-    const SetParent = user32.func(
-      'uintptr_t __stdcall SetParent(uintptr_t child, uintptr_t newParent)'
-    );
-    const EnumWindowsProc = koffi.proto(
-      'bool __stdcall EnumWindowsProc(uintptr_t hwnd, intptr_t lParam)'
-    );
-    const EnumWindows = user32.func(
-      'bool __stdcall EnumWindows(EnumWindowsProc *callback, intptr_t lParam)'
-    );
-
-    const progman = FindWindowW('Progman', null);
-    if (!progman) return;
-
-    // Ask Progman to spawn the WorkerW window that hosts the wallpaper.
-    SendMessageTimeoutW(progman, 0x052c, 0, 0, 0, 1000, null);
-
-    let host = 0n;
-    const callback = koffi.register((hwnd) => {
-      const defView = FindWindowExW(hwnd, 0n, 'SHELLDLL_DefView', null);
-      if (!defView) return true;
-      // Classic layout: the next WorkerW sibling of the icon host.
-      // Windows 11 24H2: no sibling, so the icon host itself is the desktop.
-      host = FindWindowExW(0n, hwnd, 'WorkerW', null) || hwnd;
-      return false;
-    }, koffi.pointer(EnumWindowsProc));
-
-    EnumWindows(callback, 0);
-    koffi.unregister(callback);
-
-    if (!host) host = progman;
 
     const handle = browserWindow.getNativeWindowHandle();
     const hwnd =
@@ -118,9 +80,14 @@ function pinToDesktop(browserWindow) {
         ? handle.readBigUInt64LE(0)
         : BigInt(handle.readUInt32LE(0));
 
-    SetParent(hwnd, host);
+    const HWND_BOTTOM = 1n;
+    const SWP_NOSIZE = 0x0001;
+    const SWP_NOMOVE = 0x0002;
+    const SWP_NOACTIVATE = 0x0010;
+
+    SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
   } catch (error) {
-    console.warn('Could not pin the widget to the desktop layer:', error);
+    console.warn('Could not move the widget to the bottom of the z-order:', error);
   }
 }
 
