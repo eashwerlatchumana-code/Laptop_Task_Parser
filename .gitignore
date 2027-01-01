@@ -17,3 +17,6 @@ tasks.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# Backend log from scripts/start-backend.vbs
+backend.log
