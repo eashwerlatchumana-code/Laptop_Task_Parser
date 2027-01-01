@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'"
+    />
+    <title>Sidequest</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="widget">
+      <div class="tabs" role="tablist" aria-label="Task buckets">
+        <button class="tab is-active" role="tab" aria-selected="true" data-bucket="current">
+          Current
+        </button>
+        <button class="tab" role="tab" aria-selected="false" data-bucket="sidequest">
+          Sidequest
+        </button>
+      </div>
+
+      <section class="card-body">
+        <div class="list-area">
+          <p class="summary" id="summary"></p>
+          <div class="task-list" id="task-list" role="tabpanel"></div>
+        </div>
+
+        <section class="composer">
+          <div class="composer-head">
+            <label class="composer-label" for="thoughts">What's on your mind?</label>
+            <div class="model-controls">
+              <button
+                class="switch"
+                id="model-switch"
+                role="switch"
+                aria-checked="false"
+                aria-label="Toggle local AI model loaded"
+              ></button>
+              <span class="model-chip" id="model-chip">
+                <img class="model-chip-icon" src="assets/icon-check.svg" alt="" />
+                <span id="model-chip-text">Model off</span>
+              </span>
+            </div>
+          </div>
+
+          <textarea
+            id="thoughts"
+            class="thoughts"
+            placeholder="I need to write my report for 45 minutes, and maybe check keyboard prices for 15..."
+          ></textarea>
+
+          <div class="composer-foot">
+            <span class="hint">Plain text only · validated before saving</span>
+            <button class="sort-button" id="sort-button" type="button">
+              <img class="sort-icon" src="assets/icon-sparkles.svg" alt="" />
+              <span>Sort thoughts</span>
+            </button>
+          </div>
+        </section>
+
+        <div class="error-area" id="error-area" hidden></div>
+      </section>
+    </div>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
