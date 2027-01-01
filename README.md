@@ -47,6 +47,12 @@ uvicorn app.main:app --reload --port 8000
 `has_current` is `true` when the Current list already has a task. When it is
 `false`, the parser promotes the sidequests it returned to `current`.
 
+A task's `category` is one of `work`, `study`, `coding`, `ai_learning`,
+`personal`, `admin`, `other`, or `unknown` — the last when the model cannot
+tell. Tasks with category `unknown` are dropped before the reply is returned,
+so the response may be `{"tasks": []}`. `duration_min` is null when the user
+did not give a time; the model never estimates one.
+
 ### Errors from `/api/parse`
 
 - `422` — the text is blank.

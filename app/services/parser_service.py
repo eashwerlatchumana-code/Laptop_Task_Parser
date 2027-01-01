@@ -38,9 +38,11 @@ SYSTEM_PROMPT = (
     "Rules:\n"
     "- One entry per distinct task. Never invent a task the user did not mention.\n"
     '- name: a short phrase for the task, e.g. "Write report".\n'
-    '- duration_min: whole minutes. "an hour" is 60, "half an hour" is 30. '
-    "If the user gave no time, estimate a sensible one.\n"
-    "- category: one of work, study, coding, ai_learning, personal, admin, other.\n"
+    '- duration_min: whole minutes from what the user said. "an hour" is 60, '
+    '"half an hour" is 30. If the user did not give a time, use null. '
+    "Never estimate a duration.\n"
+    "- category: one of work, study, coding, ai_learning, personal, admin, other, "
+    "unknown. Use unknown when you cannot tell which category the task belongs to.\n"
     '- bucket: "current" if the task is part of today\'s main plan; '
     '"sidequest" if it is optional, a detour, or something that just popped into the user\'s head.\n'
     "- The user writes in English. Always return at least one task."
@@ -141,6 +143,11 @@ def _validate(reply: str) -> list[Task]:
         raise InvalidReplyError(f"Model reply failed validation: {problems}") from error
 
 
+def _drop_unknown_categories(tasks: list[Task]) -> list[Task]:
+    """Private helper: drop tasks whose category the model could not tell."""
+    return [task for task in tasks if task.category != "unknown"]
+
+
 def apply_bucket_rule(tasks: list[Task], has_current: bool) -> list[Task]:
     """Promote sidequests to current when the Current list is still empty.
 
@@ -177,5 +184,5 @@ def parse_text(text: str, has_current: bool = False) -> list[Task]:
         raise ModelNotLoadedError("The model is not loaded. Load it first.")
 
     reply = call_model(text.strip())
-    tasks = _validate(reply)
+    tasks = _drop_unknown_categories(_validate(reply))
     return apply_bucket_rule(tasks, has_current)

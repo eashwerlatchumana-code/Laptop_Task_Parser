@@ -10,7 +10,17 @@ from typing import Literal, get_args
 from pydantic import BaseModel, ConfigDict, Field
 
 # Closed category list: a fixed set can be checked, free text cannot.
-Category = Literal["work", "study", "coding", "ai_learning", "personal", "admin", "other"]
+# "unknown" is the model's answer when it cannot tell; parse_text drops those tasks.
+Category = Literal[
+    "work",
+    "study",
+    "coding",
+    "ai_learning",
+    "personal",
+    "admin",
+    "other",
+    "unknown",
+]
 CATEGORIES: tuple[str, ...] = get_args(Category)
 
 Bucket = Literal["current", "sidequest"]
@@ -22,7 +32,7 @@ class Task(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1)
-    duration_min: int = Field(ge=1)
+    duration_min: int | None = Field(ge=1)
     category: Category
     bucket: Bucket
 
