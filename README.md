@@ -69,6 +69,32 @@ did not give a time; the model never estimates one.
 - `504` — the model did not answer in time.
 - `502` — the model's reply was not valid JSON for the task schema.
 
+## Widget (Electron)
+
+`widget/` holds the desktop widget: a frameless, transparent Electron window
+that sits above the desktop and below every app, and starts at login.
+
+```
+cd widget
+npm install
+npm start
+```
+
+- `main.js` — the window, the bottom-of-z-order nudge (koffi + Win32
+  `SetWindowPos`, because a window reparented into the desktop WorkerW layer
+  cannot receive clicks), the IPC handlers that call the backend with
+  `net.fetch`, autostart.
+- `preload.js` — exposes `window.widget` to the renderer.
+- `index.html`, `styles.css`, `renderer.js` — the Figma frame "Sidequest
+  desktop task widget": tabs, task cards with an X, the model toggle and chip,
+  the text box, and the error strip that grows the window.
+- `assets/` — the two icons exported from Figma.
+
+The widget calls the backend at `http://localhost:8000`; set `WIDGET_API_BASE`
+to point it elsewhere. It uses no CORS because requests go through the main
+process. Fonts fall back to Segoe UI / Consolas until Space Grotesk, Instrument
+Sans and Nimbus Mono PS are installed on the machine.
+
 ## Run the backend at login
 
 `scripts/start-backend.vbs` starts `uvicorn app.main:app --port 8000` with no
