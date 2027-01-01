@@ -12,10 +12,12 @@ app/
   main.py                  FastAPI app, CORS, routers
   config.py                reads .env: LM_URL, MODEL_KEY
   errors.py                exception types the router maps to HTTP statuses
-  schemas/task.py          Task and TaskList pydantic models
+  schemas/task.py          Task, TaskList and StoredTask pydantic models
   services/model_service.py  start, load, unload and check the LM Studio model
   services/parser_service.py  text -> tasks (prompt, JSON schema, validation)
+  services/task_store.py   data/tasks.json: list, add, delete
   routers/parse.py         POST /api/parse
+  routers/tasks.py         GET /api/tasks, DELETE /api/tasks/{id}
   routers/model.py         GET /api/model/status, POST /api/model/load, /unload
 tests/
   test_model_load.py       smoke script for loading and unloading the model
@@ -42,7 +44,14 @@ uvicorn app.main:app --reload --port 8000
 | GET    | `/api/model/status` | —                                   | `{"server_running": bool, "loaded": bool}` |
 | POST   | `/api/model/load`   | —                                   | `{"loaded": true}`                        |
 | POST   | `/api/model/unload` | —                                   | `{"loaded": false}`                       |
-| POST   | `/api/parse`        | `{"text": "..."}`                    | `{"tasks": [{"name", "duration_min", "category", "bucket"}]}` |
+| POST   | `/api/parse`        | `{"text": "..."}`                    | `{"tasks": [{"id", "name", "duration_min", "category", "bucket", "created_at"}]}` |
+| GET    | `/api/tasks`        | —                                   | `{"tasks": [...]}` — every saved task   |
+| DELETE | `/api/tasks/{id}`   | —                                   | `204`, or `404` when no task has that id |
+
+`POST /api/parse` saves the tasks it returns into `data/tasks.json` and gives
+each one an `id` (used by `DELETE`) and a `created_at`. `GET /api/tasks`
+returns the whole file, oldest first; the frontend splits them by `bucket`.
+History is kept forever — delete the file to clear it.
 
 The model decides the `bucket` from the wording and that is final — the app
 never moves a task between `current` and `sidequest`.

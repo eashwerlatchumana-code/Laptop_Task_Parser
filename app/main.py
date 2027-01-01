@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import model, parse
+from app.routers import model, parse, tasks
 
 app = FastAPI(title="Laptop Task Parser")
 
@@ -16,6 +16,7 @@ app.add_middleware(
 )
 
 app.include_router(parse.router)
+app.include_router(tasks.router)
 app.include_router(model.router)
 
 

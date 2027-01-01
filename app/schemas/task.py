@@ -5,6 +5,7 @@ the app. The JSON schema sent to LM Studio is generated from them, and the
 reply is validated against them before anything is returned to the caller.
 """
 
+from datetime import datetime
 from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -43,3 +44,10 @@ class TaskList(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     tasks: list[Task] = Field(min_length=1)
+
+
+class StoredTask(Task):
+    """A task as it is kept in data/tasks.json."""
+
+    id: str
+    created_at: datetime

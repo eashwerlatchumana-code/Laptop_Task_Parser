@@ -11,7 +11,8 @@ from app.errors import (
     ModelTimeoutError,
     ModelUnreachableError,
 )
-from app.schemas.task import Task
+from app.schemas.task import StoredTask
+from app.services import task_store
 from app.services.parser_service import parse_text
 
 router = APIRouter(tags=["parse"])
@@ -42,9 +43,9 @@ class ParseRequest(BaseModel):
 
 
 class ParseResponse(BaseModel):
-    """The tasks the parser extracted."""
+    """The tasks the parser extracted, as saved in the store."""
 
-    tasks: list[Task]
+    tasks: list[StoredTask]
 
 
 @router.post("/api/parse", response_model=ParseResponse)
@@ -56,4 +57,4 @@ def parse(request: ParseRequest) -> ParseResponse:
         raise HTTPException(
             status_code=ERROR_STATUS[type(error)], detail=str(error)
         ) from error
-    return ParseResponse(tasks=tasks)
+    return ParseResponse(tasks=task_store.add_tasks(tasks))
