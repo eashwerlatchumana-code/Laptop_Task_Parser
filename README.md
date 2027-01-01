@@ -74,9 +74,15 @@ did not give a time; the model never estimates one.
 `scripts/start-backend.vbs` starts `uvicorn app.main:app --port 8000` with no
 console window, using the project's `.venv` (falls back to `pythonw` on PATH).
 
-To start it with Windows: press Win+R, type `shell:startup`, and put a
-shortcut to `scripts/start-backend.vbs` in the folder that opens. It runs on
-every sign-in; the widget's own startup entry brings up the widget.
+To start it with Windows, run the installer once from the repo root:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\install-backend-autostart.ps1
+```
+
+It puts a shortcut to `scripts/start-backend.vbs` in the Startup folder
+(`shell:startup`), so the backend runs on every sign-in. Add `-Remove` to take
+the shortcut out again. The widget's own startup entry brings up the widget.
 
 LM Studio's server still has to be running for the model to load — start it
 from LM Studio, or add `lms server start` the same way.
