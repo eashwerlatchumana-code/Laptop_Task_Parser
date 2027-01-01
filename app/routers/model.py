@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.services.model_service import is_model_loaded, load_model, unload_model
+from app.services.model_service import is_model_loaded, load_model, start_server, unload_model
 
 router = APIRouter(tags=["model"])
 
@@ -34,10 +34,21 @@ def model_status() -> ModelStatus:
     return ModelStatus(server_running=True, loaded=loaded)
 
 
+def _server_running() -> bool:
+    """is_model_loaded() raises RuntimeError when LM Studio is not answering."""
+    try:
+        is_model_loaded()
+        return True
+    except RuntimeError:
+        return False
+
+
 @router.post("/api/model/load", response_model=ModelState)
 def model_load() -> ModelState:
-    """Load the model. Returns immediately if it is already loaded."""
+    """Start LM Studio if it is not running, then load the model."""
     try:
+        if not _server_running():
+            start_server()
         load_model()
     except RuntimeError as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
