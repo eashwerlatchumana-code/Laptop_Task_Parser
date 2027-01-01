@@ -31,7 +31,6 @@ class ParseRequest(BaseModel):
     """The body of POST /api/parse."""
 
     text: str
-    has_current: bool = False
 
     @field_validator("text")
     @classmethod
@@ -52,7 +51,7 @@ class ParseResponse(BaseModel):
 def parse(request: ParseRequest) -> ParseResponse:
     """Parse the user's text into tasks."""
     try:
-        tasks = parse_text(request.text, request.has_current)
+        tasks = parse_text(request.text)
     except tuple(ERROR_STATUS) as error:
         raise HTTPException(
             status_code=ERROR_STATUS[type(error)], detail=str(error)
