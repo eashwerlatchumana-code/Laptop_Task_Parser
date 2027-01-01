@@ -68,3 +68,15 @@ did not give a time; the model never estimates one.
 - `503` — the model is not loaded, or LM Studio is not running.
 - `504` — the model did not answer in time.
 - `502` — the model's reply was not valid JSON for the task schema.
+
+## Run the backend at login
+
+`scripts/start-backend.vbs` starts `uvicorn app.main:app --port 8000` with no
+console window, using the project's `.venv` (falls back to `pythonw` on PATH).
+
+To start it with Windows: press Win+R, type `shell:startup`, and put a
+shortcut to `scripts/start-backend.vbs` in the folder that opens. It runs on
+every sign-in; the widget's own startup entry brings up the widget.
+
+LM Studio's server still has to be running for the model to load — start it
+from LM Studio, or add `lms server start` the same way.
